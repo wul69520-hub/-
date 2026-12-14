@@ -61,6 +61,70 @@ const RenderTarget={current:()=>"web",canvas:"canvas",thumbnail:"thumbnail"}
 import { createPortal } from "react-dom"
 
 const pic=(name:string|{src:string}):string=>typeof name==="string"?(ASSETS[name.includes(".")?name:name+".webp"]||name):name.src
+// 首屏和浏览用轻量资源，查看大图仍然保留原文件。
+const previews:Record<string,string>={
+ "上身效果": "轻量/上身效果.webp",
+ "作品画板04": "轻量/作品画板04.webp",
+ "作品画板10": "轻量/作品画板10.webp",
+ "作品画板16": "轻量/作品画板16.webp",
+ "作品画板22": "轻量/作品画板22.webp",
+ "作品画板26": "轻量/作品画板26.webp",
+ "作品画板32": "轻量/作品画板32.webp",
+ "作品画板38": "轻量/作品画板38.webp",
+ "作品画板44": "轻量/作品画板44.webp",
+ "作品画板50": "轻量/作品画板50.webp",
+ "作品画板56": "轻量/作品画板56.webp",
+ "作品画板62": "轻量/作品画板62.webp",
+ "作品画板63": "轻量/作品画板63.webp",
+ "小熊": "轻量/小熊.webp",
+ "小熊小屏": "轻量/小熊小屏.webp",
+ "工作台": "轻量/工作台.webp",
+ "横版": "轻量/横版.webp",
+ "毕业展": "轻量/毕业展.webp",
+ "海天": "轻量/海天.webp",
+ "海天小屏": "轻量/海天小屏.webp",
+ "海岛配色": "轻量/海岛配色.webp",
+ "海边店铺": "轻量/海边店铺.webp",
+ "电量": "轻量/电量.webp",
+ "破框": "轻量/破框.webp",
+ "穿过边界": "轻量/穿过边界.webp",
+ "穿过边界小屏": "轻量/穿过边界小屏.webp",
+ "穿过边界相纸": "轻量/穿过边界相纸.webp",
+ "羊年海报": "轻量/羊年海报.webp",
+ "羊年海报小屏": "轻量/羊年海报小屏.webp",
+ "羊年海报相纸": "轻量/羊年海报相纸.webp",
+ "翻盖与搭扣": "轻量/翻盖与搭扣.webp",
+ "翻盖与搭扣小屏": "轻量/翻盖与搭扣小屏.webp",
+ "翻盖与搭扣相纸": "轻量/翻盖与搭扣相纸.webp",
+ "蓝岸": "轻量/蓝岸.webp",
+ "蓝岸小屏": "轻量/蓝岸小屏.webp",
+ "蓝岸相纸": "轻量/蓝岸相纸.webp"
+}
+const preview=(photo:string)=>previews[photo.replace(/\.(jpg|webp)$/,"")]||pic(photo)
+const smallCover=typeof window!=="undefined"&&window.matchMedia("(max-width:679px)").matches
+const heroImage=(photo:string)=>preview(photo+(smallCover?"小屏":(photo==="海天"||photo==="小熊"?"":"相纸")))
+// 观察占位框本身。大图集往往超出框的数倍，直接观察图像会过早下载。
+function useNear<T extends Element>(ref:React.RefObject<T>,distance=180){
+ const [near,reveal]=useState(false)
+ useEffect(()=>{
+  const el=ref.current
+  if(!el||near)return
+  if(!('IntersectionObserver' in window)){reveal(true);return}
+  const io=new IntersectionObserver(entries=>{
+   if(entries.some(e=>e.isIntersecting)){reveal(true);io.disconnect()}
+  },{root:el.closest("dialog"),rootMargin:distance+"px 0px"})
+  io.observe(el)
+  return()=>io.disconnect()
+ },[ref,near,distance])
+ return near
+}
+function fallbackImage(e:React.SyntheticEvent<HTMLImageElement>,original:string){
+ const img=e.currentTarget
+ if(img.dataset.retried||!original)return
+ img.dataset.retried="1"
+ img.src=original
+}
+
 const ink="#132F55", blue="#254F7B", sun="#FFDA43", ivory="#FCFBF6"
 const han='"BH-Han","Noto Sans SC",sans-serif', mark='"BH-Mark","Permanent Marker",cursive',en='"BH-Latin","Montserrat",sans-serif'
 const flow:React.CSSProperties={width:"100%",position:"relative",boxSizing:"border-box",fontFamily:han,color:ink,fontSize:16,lineHeight:1.6}
@@ -72,7 +136,7 @@ const spring={type:"spring" as const,stiffness:220,damping:21,mass:.88}
 const staticView=()=>RenderTarget.current()===RenderTarget.canvas||RenderTarget.current()===RenderTarget.thumbnail
 function useSize(){
  const node=useRef<HTMLDivElement>(null)
- const [size,setSize]=useState({w:1200,h:780})
+ const [size,setSize]=useState(()=>typeof window==="undefined"?{w:1200,h:780}:{w:document.documentElement.clientWidth,h:window.innerHeight})
  const low=useReducedMotion()
  const poster=staticView()
  useEffect(()=>{
@@ -92,9 +156,10 @@ function useSize(){
 }
 function Type(){
  return <style>{`
- @font-face{font-family:BH-Mark;src:url("${pic("手写.woff2")}") format("woff2");font-display:swap;font-weight:400}
- @font-face{font-family:BH-Latin;src:url("${pic("西文.woff2")}") format("woff2");font-display:swap;font-weight:100 900}
+ @font-face{font-family:BH-Mark;src:url("轻量/手写.woff2") format("woff2");font-display:swap;font-weight:400}
+ @font-face{font-family:BH-Latin;src:url("轻量/西文.woff2") format("woff2");font-display:swap;font-weight:100 900}
  @font-face{font-family:BH-Han;src:url("${pic("中文.woff2")}") format("woff2");font-display:swap;font-weight:100 900}
+ @font-face{font-family:BH-Han;src:url("轻量/中文.woff2") format("woff2");font-display:swap;font-weight:100 900;unicode-range:U+20-7E,U+B7,U+D7,U+2014,U+2019,U+3001-3002,U+4E00,U+4E09,U+4E0B,U+4E0D-4E0E,U+4E1A,U+4E1C,U+4E3B,U+4E60,U+4E8E,U+4E9A,U+4EA7,U+4EBA,U+4F18,U+4F1A,U+4F20,U+4F4F,U+4F5C,U+4F60,U+5019,U+505A,U+5148,U+5168,U+5173-5174,U+518C,U+5199,U+51FA,U+5212,U+521B,U+5230,U+5236,U+524D,U+52A8,U+5305,U+5341,U+5357,U+540C,U+540E,U+5411,U+544A,U+547C,U+548C,U+5496,U+54C1,U+54EA,U+5561,U+559C,U+56DE,U+56FD-56FE,U+5728,U+573A,U+5757,U+590D,U+5927,U+5929,U+5934,U+5947,U+5956,U+597D,U+59FF,U+5B50,U+5B66,U+5B9E,U+5BFB-5BFC,U+5C0F,U+5C4A,U+5C55,U+5CB8,U+5DF2,U+5E26,U+5E74,U+5E7F,U+5E97,U+5F00,U+5F20,U+5F62,U+5FF5,U+6001,U+6210-6211,U+624B,U+6253,U+6263,U+627E,U+628A,U+62A5,U+62B1,U+62DB,U+6309,U+630E,U+6325,U+642D,U+6536,U+653E,U+6548,U+6587,U+6599,U+659C,U+65F6,U+662F,U+666F,U+672C,U+672F,U+673A,U+6765,U+676F,U+677F,U+6784,U+679C,U+67E5,U+6846,U+6982,U+6B22,U+6B63,U+6BD5,U+6C14,U+6C49,U+6D6A,U+6D77,U+6DF7,U+718A,U+724C,U+7269,U+751F,U+753B,U+754C,U+7684,U+76D6,U+76EE,U+7701,U+770B,U+7740,U+7834,U+79C0,U+79C9,U+79D1,U+7A0B,U+7A7F,U+7AD9,U+7B2C,U+7B49,U+7BB1,U+7CBE,U+7CFB,U+7EB8-7EB9,U+7ED3,U+7ED9,U+7F8A,U+7FFB,U+8054,U+80CC,U+80FD,U+81F4,U+822A,U+8272,U+827A,U+82AC,U+8349,U+84DD,U+88C5,U+897F,U+8981,U+89C6,U+89C9,U+89D2,U+8BA1,U+8BA4,U+8BA9,U+8BBE,U+8BD5,U+8BF7,U+8C22,U+8C61,U+8D5B,U+8D70,U+8D77,U+8DB3,U+8DDF,U+8EAC,U+8FB9,U+8FBE,U+8FC7,U+8FCE,U+9009,U+901F,U+9053,U+90AE,U+90E8,U+91CD,U+957F,U+95E8,U+95EE,U+9662,U+96C6,U+9762,U+97A0,U+9875-9876,U+9879,U+9996,U+FF0C}
  .bh-page *{box-sizing:border-box}
  .bh-page :focus-visible{outline:3px solid #0074c9;outline-offset:5px}
  .bh-page ::selection{color:#132F55;background:#ffe272}
@@ -316,7 +381,7 @@ function Postcard({data,i,w,h,phone,still,hot,select,px,py,progress,inkColor}:{
      animate={{rotate:active&&!still?0:angle,scale:active&&!still?1.09:1,y:active&&!still?-10:0,opacity:1}}
      transition={{...spring,opacity:{duration:.35},delay:0}} whileTap={still?undefined:{scale:.95}}>
      <span style={{display:"block",position:"relative",overflow:"hidden",aspectRatio:small?"1.65":phone?"1.13":"1.48"}}>
-      <motion.img alt={data.alt} src={pic(data.photo)} animate={{scale:active&&!still?1.075:1}} transition={{duration:.48}} draggable={false} style={{display:"block",width:"100%",height:"100%",objectFit:"cover"}}/>
+      <motion.img alt={data.alt} src={heroImage(data.photo)} decoding="async" onError={e=>fallbackImage(e,pic(data.photo))} animate={{scale:active&&!still?1.075:1}} transition={{duration:.48}} draggable={false} style={{display:"block",width:"100%",height:"100%",objectFit:"cover"}}/>
       {small&&<span style={{...abs,...center,gap:5,bottom:"6%",right:"4%",borderRadius:80,color:"white",background:"#0a152ad9",fontFamily:en,fontSize:phone?9:Math.max(10,wide*.05),fontWeight:700,padding:phone?"2px 5px":"3px 7px"}}>
       <svg aria-hidden width={phone?7:9} height={phone?7:9} viewBox="0 0 10 10"><path d="M1 0L10 5 1 10Z" fill="white"/></svg>{data.time}</span>}
      </span>
@@ -387,8 +452,8 @@ function SeasideCover(props:CoverProps){
  return <div className="bh-page" lang="zh-CN" ref={node} style={{...flow,...props.style,color:inkColor}}><Type/>{props.cursorOn!==false&&<FlightCursor still={still}/>}
   <section id="home" aria-label="熊秉汉的视觉设计作品集" onPointerMove={e=>{if(still||e.pointerType!=="mouse")return;const box=e.currentTarget.getBoundingClientRect();dx.set((e.clientX-box.left)*2/box.width-1);dy.set((e.clientY-box.top)*2/box.height-1)}} onPointerLeave={()=>{dx.set(0);dy.set(0)}} style={{width:"100%",position:"relative",height,overflow:"hidden",background:"#bad9f0",isolation:"isolate"}}>
    <motion.div style={{...abs,inset:0,transformOrigin:"50% 90%",scale:still?1:backdrop}}>
-   <img alt="" src={props.sky||pic("海天")} draggable={false} style={{...abs,top:0,left:phone?"-16%":"0%",width:phone?"132%":"100%",height:"100%",objectFit:"fill",pointerEvents:"none"}}/>
-   {phone&&<img alt="" src={props.sky||pic("海天")} draggable={false} style={{...abs,bottom:0,left:"-30%",width:"160%",height:"185%",pointerEvents:"none",objectFit:"fill",maskImage:"linear-gradient(to top,black 0%, black 17%, transparent 22%)",WebkitMaskImage:"linear-gradient(to top,black 0%,black 17%,transparent 22%)"}}/>}
+   <img alt="" src={props.sky||heroImage("海天")} onError={e=>fallbackImage(e,pic("海天"))} draggable={false} style={{...abs,top:0,left:phone?"-16%":"0%",width:phone?"132%":"100%",height:"100%",objectFit:"fill",pointerEvents:"none"}}/>
+   {phone&&<img alt="" src={props.sky||heroImage("海天")} onError={e=>fallbackImage(e,pic("海天"))} draggable={false} style={{...abs,bottom:0,left:"-30%",width:"160%",height:"185%",pointerEvents:"none",objectFit:"fill",maskImage:"linear-gradient(to top,black 0%, black 17%, transparent 22%)",WebkitMaskImage:"linear-gradient(to top,black 0%,black 17%,transparent 22%)"}}/>}
    </motion.div>
    <motion.div aria-hidden style={{...abs,inset:0,pointerEvents:"none",mixBlendMode:"soft-light"}} initial={false} animate={{backgroundColor:tint,opacity:hot>=0?.97:.21}} transition={{duration:still?0:.5}}/>
    <motion.div aria-hidden style={{...abs,top:"-14%",left:0,width:"100%",height:"115%",maskImage:"linear-gradient(black 0%,black 58%,transparent 88%)",pointerEvents:"none"}} initial={false} animate={{backgroundColor:tint,opacity:hot>=0?.27:0}} transition={{duration:still?0:.5}}/>
@@ -417,7 +482,7 @@ function SeasideCover(props:CoverProps){
     <div aria-hidden style={{...abs,background:"#2a3b2845",borderRadius:"50%",bottom:bottom*.91,height:charH*.047,width:charH*.37,left:"50%",transform:"translateX(-50%)",filter:"blur(9px)"}}/>
     <div style={{...abs,zIndex:4,bottom,left:"50%",transform:"translateX(-50%)",width:charH*.53,height:charH}}>
      <motion.button type="button" aria-label={wave?"收起问候":"跟小熊打招呼"} aria-pressed={wave} onClick={()=>pose(!wave)} style={{...bare,...abs,width:"100%",height:"100%",bottom:0,left:0,pointerEvents:"auto",x:still?0:bearX,y:still?0:bearY,transformOrigin:"50% 85%"}} initial={still?false:{scale:.87,rotate:4,y:25}} animate={{scale:1,rotate:0}} whileHover={still?undefined:{rotate:-3,scale:1.035}} whileTap={{scale:.94}} transition={spring}>
-      <motion.img draggable={false} key={String(wave)} src={props.character||pic("站姿挥手")} alt="背着包、抱着速写本挥手的秉汉" initial={still?false:{scale:.94,rotate:3}} animate={{scale:1,rotate:0}} transition={spring} style={{display:"block",width:"100%",height:"100%",objectFit:"contain",objectPosition:"center bottom",filter:"drop-shadow(0px 7px 3px rgba(50,39,38,.13))"}}/>
+      <motion.img draggable={false} key={String(wave)} src={props.character||heroImage("小熊")} onError={e=>fallbackImage(e,pic("站姿挥手"))} alt="背着包、抱着速写本挥手的秉汉" initial={still?false:{scale:.94,rotate:3}} animate={{scale:1,rotate:0}} transition={spring} style={{display:"block",width:"100%",height:"100%",objectFit:"contain",objectPosition:"center bottom",filter:"drop-shadow(0px 7px 3px rgba(50,39,38,.13))"}}/>
      </motion.button>
      {wave&&<motion.div initial={still?false:{scale:.6}} animate={{scale:1}} style={{...abs,top:phone?"-16%":"-2%",left:"85%",whiteSpace:"nowrap",borderRadius:"50%",background:"white",padding:"6% 12%",transform:"rotate(9deg)",font:(phone?20:Math.max(24,36*u))+"px "+mark}}>Hi!</motion.div>}
     </div>
@@ -463,12 +528,17 @@ const cyclePage=(n:number,group=-1)=>{
  const start=group<0?4:chapterFirst[group],end=group<0?68:chapterLast[group],count=end-start+1
  return start+((n-start)%count+count)%count
 }
-function Plate({n,eager=false}:{n:number;eager?:boolean}){
+function Plate({n,eager=false,zoom=false}:{n:number;eager?:boolean;zoom?:boolean}){
+ const slot=useRef<HTMLSpanElement>(null),near=useNear(slot,330)
  const sheet=sheets.find(s=>n>=s.first&&n<=Math.min(s.first+5,chapterLast[chapterOf(s.first)]))!
  const offset=n-sheet.first
  const count=Math.min(6,chapterLast[chapterOf(n)]-sheet.first+1)
- return <span style={{...abs,inset:0,background:"#edeadf",overflow:"hidden",pointerEvents:"none"}}>
-  <img alt={plateNames[n-4]} draggable={false} src={pic(sheet.src)} loading={eager||staticView()?"eager":"lazy"} decoding="async" style={{...abs,width:(count===1?100:200)+"%",height:Math.ceil(count/2)*100+"%",maxWidth:"none",maxHeight:"none",left:-(offset%2)*100+"%",top:-Math.floor(offset/2)*100+"%"}}/>
+ const rect:React.CSSProperties={...abs,width:(count===1?100:200)+"%",height:Math.ceil(count/2)*100+"%",maxWidth:"none",maxHeight:"none",left:-(offset%2)*100+"%",top:-Math.floor(offset/2)*100+"%"}
+ const full=eager&&(zoom||!smallCover)
+ const [ready,decoded]=useState("")
+ return <span ref={slot} style={{...abs,inset:0,background:"#edeadf",overflow:"hidden",pointerEvents:"none"}}>
+  {(eager||near)&&<img alt={plateNames[n-4]} draggable={false} src={preview(sheet.src)} onError={e=>fallbackImage(e,pic(sheet.src))} decoding="async" style={rect}/>}
+  {full&&<img key={sheet.src} alt="" aria-hidden draggable={false} src={pic(sheet.src)} decoding="async" onLoad={()=>decoded(sheet.src)} style={{...rect,opacity:ready===sheet.src?1:0,transition:"opacity .14s"}}/>}
  </span>
 }
 const pageTurn={duration:.52,ease:[.22,.82,.19,1] as [number,number,number,number]}
@@ -502,7 +572,7 @@ function BookReader({start,phone,still,close,projects,group=-1}:{start:number;ph
     onTouchStart={e=>{begin.current=[e.touches[0].clientX,e.touches[0].clientY]}} onTouchEnd={e=>{if(large)return;const t=e.changedTouches[0],dx=t.clientX-begin.current[0];if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(t.clientY-begin.current[1]))move(n+(dx>0?-1:1))}}>
      <motion.button key={n} type="button" style={{...bare,position:"relative",display:"block",overflow:"hidden",width:large?phone?"1250px":"max(140vw,1450px)":phone?"min(98vw,174cqh)":"min(94vw,174cqh)",aspectRatio:"16/9",cursor:large?"zoom-out":"zoom-in",boxShadow:"0 20px 60px #0003"}}
       initial={still?false:{opacity:.32,x:dir*70,rotate:dir*1.6}} animate={{opacity:1,x:0,rotate:0}} transition={{...pageTurn,duration:.34}}
-      aria-label={large?"缩小原稿":"放大原稿"} onClick={()=>enlarge(!large)}><Plate n={n} eager/></motion.button>
+      aria-label={large?"缩小原稿":"放大原稿"} onClick={()=>enlarge(!large)}><Plate n={n} eager zoom={large}/></motion.button>
    </div>
    <div style={{...center,flexDirection:"column",gap:phone?14:10,padding:"0 4%"}}>
     <div style={{...center,width:"100%",maxWidth:880,justifyContent:"space-between",gap:7}}>
@@ -618,6 +688,10 @@ function PrintCard({work,index,still,phone,dark}:{work:Work,index:number,still:b
  const rot=phone?[-2.8,2.2,-1.6,2.9][index]:[-5.4,4.1,3.6,-4.5][index]
  const movie=index>1
  const card=useRef<HTMLDivElement>(null)
+ const near=useNear(card,90)
+ const [altReady,markReady]=useState(false)
+ const [requested,showAlt]=useState(false)
+ useEffect(()=>{if(hot)showAlt(true)},[hot])
  const {scrollYProgress:track}=useScroll({target:card,offset:["start end","end start"]})
  const t=useTransform(track,[0,.43,1],[rot*2.6,0,-rot*.72])
  const side=useTransform(track,[0,.46,1],[(index%2?1:-1)*(phone?33:90),0,0])
@@ -625,8 +699,8 @@ function PrintCard({work,index,still,phone,dark}:{work:Work,index:number,still:b
  return <motion.div ref={card} style={{position:"relative",minWidth:0,zIndex:hot?2:1,marginTop:!phone&&index%2?"14%":0,rotate:still?0:t,x:still?0:side,y:still?0:offset}}>
   <motion.a data-bh-sticker="See work" href={"#"+work.slug} aria-label={"查看"+work.title+"项目"} onHoverStart={()=>heat(true)} onHoverEnd={()=>heat(false)} onFocus={()=>heat(true)} onBlur={()=>heat(false)} onPointerCancel={()=>heat(false)} initial={false} animate={{rotate:hot&&!still?0:rot,y:hot&&!still?-9:0,scale:hot&&!still?1.035:1}} whileTap={still?undefined:{scale:.978}} transition={spring} style={{...bare,position:"relative",display:"block",width:"100%",background:"#fff",padding:"3.2% 3.2% 4.2%",boxShadow:hot?"0px 30px 45px -15px #142c4d3d,0px 2px 6px #1526481a":sh,color:dark}}>
    <div style={{position:"relative",aspectRatio:index===3?"1.5":"1.77778",overflow:"hidden",isolation:"isolate",background:work.paper}}>
-    <img alt={work.title} src={pic(work.cover)} draggable={false} style={{...abs,inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
-    <motion.img aria-hidden alt="" draggable={false} src={pic(work.alt)} loading={staticView()?"eager":"lazy"} initial={false} animate={{opacity:hot&&!still?1:0,scale:hot&&!still?1.015:1.06}} transition={{duration:.36}} style={{...abs,inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
+    <img alt={work.title} src={near?preview(work.cover):undefined} decoding="async" onError={e=>fallbackImage(e,pic(work.cover))} draggable={false} style={{...abs,inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
+    <motion.img aria-hidden alt="" draggable={false} src={requested?preview(work.alt):undefined} decoding="async" onLoad={()=>markReady(true)} onError={e=>fallbackImage(e,pic(work.alt))} initial={false} animate={{opacity:hot&&altReady&&!still?1:0,scale:hot&&!still?1.015:1.06}} transition={{duration:.36}} style={{...abs,inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
     {movie&&<span style={{...abs,...center,bottom:"5%",right:"3%",background:"#102238e3",font:"600 13px "+en,color:"#fff",gap:7,padding:"6px 11px",borderRadius:30}}><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden><path fill="#fff" d="M1 0L11 6 1 12Z"/></svg>{index===2?"00:50":"00:15 × 2"}</span>}
    </div>
    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"4.2% 1% 0",gap:9}}>
@@ -638,16 +712,52 @@ function PrintCard({work,index,still,phone,dark}:{work:Work,index:number,still:b
   </motion.a>
  </motion.div>
 }
+function WorkImage({src,description,still,first}:{src:string;description:string;still:boolean;first:boolean}){
+ const frame=useRef<HTMLImageElement>(null)
+ const near=useNear(frame,310)
+ return <motion.img ref={frame} whileHover={still?undefined:{scale:1.027}} transition={{duration:.38}} decoding="async"
+   style={{width:"100%",height:"100%",position:"absolute",inset:0,display:"block",objectFit:"cover"}} alt={description}
+   src={(first||near)?(smallCover?preview(src):pic(src)):undefined} onError={e=>fallbackImage(e,pic(src))}/>
+}
 type Frame={src:string;description:string}
+const economyFilms:Record<string,string>={
+ "羊气十足.mp4":"轻量/羊气十足.mp4","破框.mp4":"轻量/破框.mp4","毕业展.mp4":"轻量/毕业展.mp4"
+}
+function preferEconomy(small:boolean){
+ if(small)return true
+ const link=(navigator as Navigator&{connection?:{saveData?:boolean;downlink?:number;effectiveType?:string}}).connection
+ if(link?.saveData||/2g|3g/.test(link?.effectiveType||"")||(link?.downlink??10)<6)return true
+ // 用本站已完成的加载估计慢连接，不发额外的测速请求。
+ const entries=performance.getEntriesByType("resource") as PerformanceResourceTiming[]
+ const main=entries.find(item=>item.initiatorType==="script"&&item.encodedBodySize>90000)
+ return !!main&&main.duration>850&&main.transferSize>0
+}
 function Movie({name,poster,src,ratio,small,details,jumps=false,accent}:{name:string,poster:string,src:string,ratio:string,small:boolean,details:string,jumps?:boolean,accent:string}){
  const player=useRef<HTMLVideoElement>(null)
  const [started,setStarted]=useState(false),[bad,setBad]=useState(false),[at,update]=useState(-1)
+ const light=economyFilms[src]
+ const [sd,chooseSD]=useState(()=>!!light&&preferEconomy(small))
+ const pending=useRef<{time:number;play:boolean}|null>(null)
+ const changeQuality=(next:boolean)=>{
+  const v=player.current
+  if(next===sd||!v)return
+  if(started)pending.current=pending.current||{time:v.currentTime||0,play:!v.paused&&!v.ended}
+  v.pause()
+  setBad(false);chooseSD(next)
+ }
+ const resume=()=>{
+  const v=player.current,handoff=pending.current
+  if(!v||!handoff)return
+  pending.current=null
+  v.currentTime=handoff.time
+  if(handoff.play)v.play().catch(()=>{})
+ }
  const segments=[{t:0,label:"开场"},{t:5,label:"电量告急"},{t:12,label:"踢开难字"},{t:20,label:"唱片舞步"},{t:28,label:"送福"},{t:36,label:"满电"},{t:44,label:"贺岁"}]
  function run(t:number){const v=player.current;if(!v)return;setStarted(true);if(v.readyState>=1)v.currentTime=t;else v.addEventListener("loadedmetadata",()=>{v.currentTime=t},{once:true});v.play().catch(()=>{if(v.error)setBad(true)})}
  function track(){const v=player.current;if(!v)return;update(segments.filter(q=>q.t<=v.currentTime+.01).length-1)}
  return <div style={{minWidth:0}}>
   <div style={{position:"relative",background:"#182142",aspectRatio:ratio,isolation:"isolate",overflow:"hidden"}}>
-   <video aria-label={name} ref={player} onPlay={()=>{setStarted(true);window.dispatchEvent(new CustomEvent("bh:play",{detail:player.current}))}} onError={()=>setBad(true)} onTimeUpdate={jumps?track:undefined} poster={pic(poster)} preload="none" controls={started} playsInline src={pic(src)} style={{width:"100%",height:"100%",objectFit:"contain",display:"block"}}/>
+   <video aria-label={name} ref={player} onPlay={()=>{setStarted(true);window.dispatchEvent(new CustomEvent("bh:play",{detail:player.current}))}} onLoadedMetadata={resume} onError={()=>{if(sd)changeQuality(false);else setBad(true)}} onTimeUpdate={jumps?track:undefined} poster={preview(poster)} preload={started?"auto":"none"} controls={started} playsInline src={sd?light:pic(src)} style={{width:"100%",height:"100%",objectFit:"contain",display:"block"}}/>
    {!started&&!bad&&<button type="button" aria-label={"播放"+name} style={{...bare,...abs,...center,inset:0,width:"100%",height:"100%",background:"linear-gradient(transparent 56%,#10204044)"}} onClick={()=>run(0)}>
     <motion.span whileHover={{scale:1.1}} whileTap={{scale:.95}} style={{...center,width:small?58:82,borderRadius:999,aspectRatio:"1",background:"#ffffffee",boxShadow:sh}}>
      <svg width="44%" viewBox="0 0 40 40" aria-hidden><path d="M12 6Q12 3 15 5L36 18Q39 20 36 22L15 35Q12 37 12 34Z" fill={accent}/></svg>
@@ -655,7 +765,12 @@ function Movie({name,poster,src,ratio,small,details,jumps=false,accent}:{name:st
    </button>}
    {bad&&<a href={pic(src)} target="_blank" rel="noreferrer" style={{...abs,bottom:14,left:14,color:ink,background:"white",padding:"12px 18px",borderRadius:40}}>打开视频文件</a>}
   </div>
-  <div style={{display:"flex",gap:6,alignItems:"baseline",justifyContent:"space-between",flexWrap:"wrap",marginTop:12}}><strong style={{fontSize:small?16:18}}>{name}</strong><span style={{fontFamily:en,fontSize:12,fontWeight:600,letterSpacing:.3}}>{details}</span></div>
+  <div style={{display:"flex",gap:6,alignItems:"baseline",justifyContent:"space-between",flexWrap:"wrap",marginTop:12}}><strong style={{fontSize:small?16:18}}>{name}</strong><span style={{fontFamily:en,fontSize:12,fontWeight:600,letterSpacing:.3}}>{details}</span>
+   {light&&<div role="group" aria-label={name+"画质"} style={{...center,gap:2,background:"#1020400c",padding:2,borderRadius:25}}>
+    {[true,false].map(low=><button type="button" key={String(low)} aria-pressed={sd===low} onClick={()=>changeQuality(low)}
+     style={{...bare,borderRadius:22,fontSize:small?12:13,fontWeight:700,padding:small?"7px 10px":"7px 13px",background:sd===low?ink:"transparent",color:sd===low?"white":ink}}>{low?"标清":"高清"}</button>)}
+   </div>}
+  </div>
   {jumps&&<div aria-label="分镜跳转" style={{display:"flex",gap:7,flexWrap:"wrap",marginTop:18}}>
     {segments.map(({t,label},i)=><button key={t} onClick={()=>run(t)} type="button" aria-pressed={at===i} style={{...bare,color:at===i?"white":ink,background:at===i?accent:"#fff",border:"1px solid "+(at===i?accent:"#dcd2bc"),borderRadius:8,padding:small?"8px 11px":"12px 15px",fontWeight:650,fontSize:small?13:14}}>
      <span style={{fontSize:11,fontFamily:en,opacity:.86,marginRight:7}}>00:{String(t).padStart(2,"0")}</span>{label}</button>)}
@@ -713,7 +828,7 @@ function CaseStudy({work,after,phone,still,settings,close:leave,projects}:{proje
   const index=album.push({src,description})-1
   return <figure key={src} style={{margin:0,minWidth:0}}>
    <button style={{...bare,position:"relative",display:"block",width:"100%",aspectRatio:ratio,overflow:"hidden",background:"#fff8",cursor:"zoom-in",textAlign:"left"}} type="button" aria-label={"放大"+description} onClick={()=>view(index)}>
-    <motion.img whileHover={still?undefined:{scale:1.027}} transition={{duration:.38}} loading={index===0?"eager":"lazy"} style={{width:"100%",height:"100%",position:"absolute",inset:0,display:"block",objectFit:"cover"}} alt={description} src={pic(src)} />
+    <WorkImage src={src} description={description} still={still} first={index===0}/>
    </button>
    {caption&&<figcaption style={{marginTop:phone?7:12,color:accent,fontSize:phone?13:15,fontWeight:600}}>{description}</figcaption>}
   </figure>
@@ -852,11 +967,12 @@ function StudioNote(props:NoteProps){
   time.current=setTimeout(()=>status("复制邮箱"),2450)
  }
  const footH=phone?456:compact?416:485
+ const aboutNear=useNear(node,295)
  return <div ref={node} className="bh-page" lang="zh-CN" style={{...flow,...props.style,color:inkColor}}><Type/>
   <section id="about" aria-label="关于我" style={{backgroundColor:ivory,backgroundImage:"url("+pic("纸纹")+")",backgroundSize:"700px auto",padding:phone?"55px 8% 71px":"92px 9% 126px"}}>
    <div style={{maxWidth:1050,margin:"0 auto",display:"grid",gridTemplateColumns:phone?"1fr":"0.9fr 1.7fr",gap:phone?43:"11%",alignItems:"center"}}>
     <motion.figure whileHover={still?undefined:{rotate:0,y:-6}} initial={false} animate={{rotate:-6}} transition={spring} style={{margin:"0 auto",position:"relative",background:"white",boxShadow:sh,width:phone?"61%":"100%",maxWidth:307,padding:phone?"8px 8px 11px":"13px 13px 19px"}}>
-     <img src={props.picture||pic("秉汉")} style={{display:"block",width:"100%",aspectRatio:".88",objectFit:"cover",objectPosition:"center 37%"}} alt="熊秉汉" />
+     <img src={aboutNear?(props.picture||pic("秉汉")):undefined} decoding="async" style={{display:"block",width:"100%",aspectRatio:".88",objectFit:"cover",objectPosition:"center 37%"}} alt="熊秉汉" />
      <figcaption style={{marginTop:phone?7:14,textAlign:"center",font:phone?"18px "+mark:compact?"17px "+mark:"25px "+mark}}>Binghan, Sanya</figcaption>
      <Tape rot={3}/><Star size={phone?34:56} style={{...abs,right:"-10%",bottom:"15%",transform:"rotate(10deg)"}}/>
     </motion.figure>
@@ -869,7 +985,7 @@ function StudioNote(props:NoteProps){
    </div>
   </section>
   <footer id="contact" style={{position:"relative",height:footH,overflow:"hidden",background:"#c3ddf8"}}>
-   <img style={{...abs,inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:"center 90%"}} alt="" src={pic("海天")}/>
+   <img style={{...abs,inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:"center 90%"}} alt="" src={heroImage("海天")} onError={e=>fallbackImage(e,pic("海天"))}/>
    <Tear/>
    <div style={{width:phone?"90%":"84%",maxWidth:1150,margin:"0 auto",position:"relative",height:"100%"}}>
     <div style={{...abs,top:phone?"12%":"19%",left:phone?0:"1%",width:phone?"100%":"67%",textAlign:phone?"center":"left"}}>
@@ -880,7 +996,7 @@ function StudioNote(props:NoteProps){
       <motion.button style={{...bare,background:inkColor,borderRadius:40,padding:phone?"9px 11px":"11px 19px",color:"white",fontSize:phone?12:15,fontWeight:650}} type="button" aria-live="polite" whileHover={{rotate:-3}} whileTap={{scale:.96}} onClick={copy}>{label}</motion.button>
      </div>
     </div>
-    <motion.img alt="小熊秉汉抱着速写本鞠躬致谢" draggable={false} src={props.figure||pic("鞠躬")} style={{...abs,right:phone?"36%":"8%",bottom:phone?"4%":"7%",height:phone?"42%":"77%",width:phone?"28%":"23%",objectFit:"contain",objectPosition:"center bottom",transformOrigin:"50% 90%"}} whileHover={still?undefined:{rotate:6}} transition={spring}/>
+    <motion.img alt="小熊秉汉抱着速写本鞠躬致谢" draggable={false} src={aboutNear?(props.figure||pic("鞠躬")):undefined} decoding="async" style={{...abs,right:phone?"36%":"8%",bottom:phone?"4%":"7%",height:phone?"42%":"77%",width:phone?"28%":"23%",objectFit:"contain",objectPosition:"center bottom",transformOrigin:"50% 90%"}} whileHover={still?undefined:{rotate:6}} transition={spring}/>
     <motion.a href="#home" onClick={linkScroll("home",still)} aria-label="回到顶部" whileHover={{y:-5}} style={{...bare,...abs,...center,right:phone?0:"-4%",bottom:phone?"7%":"10%",width:phone?44:54,height:phone?44:54,borderRadius:99,background:"#fffefa",boxShadow:sh}}><Arrow rotate={-90} size={phone?22:26}/></motion.a>
    </div>
   </footer>
@@ -891,3 +1007,16 @@ createRoot(document.getElementById("app")!).render(<>
 <PhotoAlbum/>
 <StudioNote/>
 </>)
+
+if((location.protocol==="https:"||location.hostname==="127.0.0.1"||location.hostname==="localhost")&&"serviceWorker" in navigator){
+ const enableReplay=async()=>{
+  try{
+   const registration=await navigator.serviceWorker.register("./快速访问.js",{scope:"./",updateViaCache:"none"})
+   const worker=registration.active||(await navigator.serviceWorker.ready).active
+   const urls=performance.getEntriesByType("resource").map(e=>e.name).filter(s=>s.startsWith(new URL("./",location.href).href))
+   worker?.postMessage({type:"remember",urls:[location.href,...urls]})
+  }catch{/* 关闭缓存或隐私浏览时，站点依然能直接加载。 */}
+ }
+ if(document.readyState==="complete")void enableReplay()
+ else window.addEventListener("load",enableReplay,{once:true})
+}
