@@ -1,0 +1,19 @@
+{
+  "name": "binghan-site",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "esbuild": "0.25.11",
+    "framer-motion": "12.23.24",
+    "motion-dom": "12.23.23",
+    "motion-utils": "12.23.6",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "node 构建网页.cjs"
+  }
+}
