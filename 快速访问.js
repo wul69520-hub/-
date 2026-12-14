@@ -1,5 +1,5 @@
 // 仅缓存本作品集访问过的资源。视频保留浏览器的分段请求。
-const REV = "90e3b84a9ca8"
+const REV = "55d202c1da38"
 const PREFIX="binghan-pages-"+self.registration.scope+"-"
 const KEY=PREFIX+REV
 const base=new URL(self.registration.scope)

@@ -1,5 +1,6 @@
 import {createRoot} from "react-dom/client"
 const ASSETS:Record<string,string>={
+  "产品动画.mp4": "素材/产品动画.mp4",
   "上身效果.webp": "素材/上身效果.webp",
   "中文.woff2": "素材/中文.woff2",
   "作品画板04.webp": "素材/作品画板04.webp",
@@ -63,6 +64,7 @@ import { createPortal } from "react-dom"
 const pic=(name:string|{src:string}):string=>typeof name==="string"?(ASSETS[name.includes(".")?name:name+".webp"]||name):name.src
 // 首屏和浏览用轻量资源，查看大图仍然保留原文件。
 const previews:Record<string,string>={
+ "文创短片封面": "轻量/文创短片封面.webp",
  "上身效果": "轻量/上身效果.webp",
  "作品画板04": "轻量/作品画板04.webp",
  "作品画板10": "轻量/作品画板10.webp",
@@ -504,7 +506,7 @@ function SeasideCover(props:CoverProps){
 }
 type Work={title:string;scope:string;headline:string;summary:string;cover:string;alt:string;slug:string;english:string;accent:string;paper:string}
 const repertoire:Work[]=[
- {title:"文艺复兴 · 重混计划",english:"Renaissance Remix",scope:"产品概念与场景效果图",slug:"remix",headline:"把一幅名作缩到掌心，还能认出来吗？",summary:"我把六件文创分成两组。出门时，斜挎包和挂件得让人隔几步就认出角色。放回书桌，雕塑的轮廓还要给笔和手指留出空间。",cover:"上身效果",alt:"翻盖与搭扣",accent:"#75452B",paper:"#f6efe5"},
+ {title:"文艺复兴 · 重混计划",english:"Renaissance Remix",scope:"产品概念、场景效果图与动画",slug:"remix",headline:"把一幅名作缩到掌心，还能认出来吗？",summary:"我从六件文创里挑出两个主角，让他们在工作台上见面。蒙娜丽莎吹着泡泡糖，挂在背包上。大卫的卷发里，插着几支画笔。",cover:"上身效果",alt:"翻盖与搭扣",accent:"#75452B",paper:"#f6efe5"},
  {title:"蓝岸咖啡",english:"Lan’an Coffee",scope:"品牌形象与包装设计",slug:"lanan",headline:"离开海边，怎样一眼认出蓝岸？",summary:"在三亚，海风和一杯冰咖啡常常一起出现。我想把这种感觉带到街上。门头能铺开一整片海，纸杯上只留得下一道浪，两者要让人看出是同一家店。",cover:"海边店铺",alt:"海岛配色",accent:"#164E99",paper:"#eaf3fc"},
  {title:"羊气十足",english:"Baa Boom!",scope:"角色设计与 MG 动画",slug:"baa-boom",headline:"新年第一件事，先给自己打个气。",summary:"年末的最后一天，羊嘭嘭连站起来的力气都没了。我把「打气」拆成三个动作。踢开难字，踩着唱片跳舞，最后给观众递上一个福字。每做完一件事，电量就升一格。",cover:"羊年海报",alt:"电量",accent:"#B82B24",paper:"#fff4d9"},
  {title:"破框",english:"Beyond the Frame",scope:"毕业设计展主视觉与动态海报",slug:"beyond",headline:"一张海报里，先看年份，还是先看作品？",summary:"给三亚学院 2027 毕业设计展做主视觉时，我先用高亮的黄色交代年份，再用取景框把视线引向创作的人和过程。横版、竖版和动态海报各自有不同的阅读顺序。",cover:"穿过边界",alt:"横版",accent:"#202688",paper:"#efeffd"}
@@ -686,7 +688,8 @@ function TurnSheet({work,phone}:{work:Work;phone:boolean}){
 function PrintCard({work,index,still,phone,dark}:{work:Work,index:number,still:boolean,phone:boolean,dark:string}){
  const [hot,heat]=useState(false)
  const rot=phone?[-2.8,2.2,-1.6,2.9][index]:[-5.4,4.1,3.6,-4.5][index]
- const movie=index>1
+ const duration:Record<string,string>={remix:"00:30","baa-boom":"00:50",beyond:"00:15 × 2"}
+ const movie=duration[work.slug]
  const card=useRef<HTMLDivElement>(null)
  const near=useNear(card,90)
  const [altReady,markReady]=useState(false)
@@ -701,7 +704,7 @@ function PrintCard({work,index,still,phone,dark}:{work:Work,index:number,still:b
    <div style={{position:"relative",aspectRatio:index===3?"1.5":"1.77778",overflow:"hidden",isolation:"isolate",background:work.paper}}>
     <img alt={work.title} src={near?preview(work.cover):undefined} decoding="async" onError={e=>fallbackImage(e,pic(work.cover))} draggable={false} style={{...abs,inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
     <motion.img aria-hidden alt="" draggable={false} src={requested?preview(work.alt):undefined} decoding="async" onLoad={()=>markReady(true)} onError={e=>fallbackImage(e,pic(work.alt))} initial={false} animate={{opacity:hot&&altReady&&!still?1:0,scale:hot&&!still?1.015:1.06}} transition={{duration:.36}} style={{...abs,inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
-    {movie&&<span style={{...abs,...center,bottom:"5%",right:"3%",background:"#102238e3",font:"600 13px "+en,color:"#fff",gap:7,padding:"6px 11px",borderRadius:30}}><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden><path fill="#fff" d="M1 0L11 6 1 12Z"/></svg>{index===2?"00:50":"00:15 × 2"}</span>}
+    {movie&&<span style={{...abs,...center,bottom:"5%",right:"3%",background:"#102238e3",font:"600 13px "+en,color:"#fff",gap:7,padding:"6px 11px",borderRadius:30}}><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden><path fill="#fff" d="M1 0L11 6 1 12Z"/></svg>{movie}</span>}
    </div>
    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"4.2% 1% 0",gap:9}}>
     <div><div style={{fontSize:phone?20:"clamp(19px, 2.1vw, 31px)",lineHeight:1.32,fontWeight:900,letterSpacing:"-.025em"}}>{work.title}</div>
@@ -721,6 +724,7 @@ function WorkImage({src,description,still,first}:{src:string;description:string;
 }
 type Frame={src:string;description:string}
 const economyFilms:Record<string,string>={
+ "产品动画.mp4":"轻量/产品动画.mp4",
  "羊气十足.mp4":"轻量/羊气十足.mp4","破框.mp4":"轻量/破框.mp4","毕业展.mp4":"轻量/毕业展.mp4"
 }
 function preferEconomy(small:boolean){
@@ -736,6 +740,7 @@ function Movie({name,poster,src,ratio,small,details,jumps=false,accent}:{name:st
  const player=useRef<HTMLVideoElement>(null)
  const [started,setStarted]=useState(false),[bad,setBad]=useState(false),[at,update]=useState(-1)
  const light=economyFilms[src]
+ const product=src==="产品动画.mp4"
  const [sd,chooseSD]=useState(()=>!!light&&preferEconomy(small))
  const pending=useRef<{time:number;play:boolean}|null>(null)
  const changeQuality=(next:boolean)=>{
@@ -753,22 +758,33 @@ function Movie({name,poster,src,ratio,small,details,jumps=false,accent}:{name:st
   if(handoff.play)v.play().catch(()=>{})
  }
  const segments=[{t:0,label:"开场"},{t:5,label:"电量告急"},{t:12,label:"踢开难字"},{t:20,label:"唱片舞步"},{t:28,label:"送福"},{t:36,label:"满电"},{t:44,label:"贺岁"}]
- function run(t:number){const v=player.current;if(!v)return;setStarted(true);if(v.readyState>=1)v.currentTime=t;else v.addEventListener("loadedmetadata",()=>{v.currentTime=t},{once:true});v.play().catch(()=>{if(v.error)setBad(true)})}
+ function run(t:number){
+  const v=player.current;if(!v)return
+  if(product&&!started){
+   const r=v.getBoundingClientRect()
+   if(r.bottom>window.innerHeight-4||r.top<70)
+    v.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})
+  }
+  setStarted(true);if(v.readyState>=1)v.currentTime=t;else v.addEventListener("loadedmetadata",()=>{v.currentTime=t},{once:true});v.play().catch(()=>{if(v.error)setBad(true)})}
  function track(){const v=player.current;if(!v)return;update(segments.filter(q=>q.t<=v.currentTime+.01).length-1)}
  return <div style={{minWidth:0}}>
-  <div style={{position:"relative",background:"#182142",aspectRatio:ratio,isolation:"isolate",overflow:"hidden"}}>
-   <video aria-label={name} ref={player} onPlay={()=>{setStarted(true);window.dispatchEvent(new CustomEvent("bh:play",{detail:player.current}))}} onLoadedMetadata={resume} onError={()=>{if(sd)changeQuality(false);else setBad(true)}} onTimeUpdate={jumps?track:undefined} poster={preview(poster)} preload={started?"auto":"none"} controls={started} playsInline src={sd?light:pic(src)} style={{width:"100%",height:"100%",objectFit:"contain",display:"block"}}/>
-   {!started&&!bad&&<button type="button" aria-label={"播放"+name} style={{...bare,...abs,...center,inset:0,width:"100%",height:"100%",background:"linear-gradient(transparent 56%,#10204044)"}} onClick={()=>run(0)}>
-    <motion.span whileHover={{scale:1.1}} whileTap={{scale:.95}} style={{...center,width:small?58:82,borderRadius:999,aspectRatio:"1",background:"#ffffffee",boxShadow:sh}}>
+  <div style={{position:"relative",background:product?"#211910":"#182142",aspectRatio:ratio,isolation:"isolate",overflow:"hidden"}}>
+   <video aria-label={name} ref={player} onPlay={()=>{setStarted(true);window.dispatchEvent(new CustomEvent("bh:play",{detail:player.current}))}} onLoadedMetadata={resume} onError={()=>{if(sd)changeQuality(false);else setBad(true)}} onTimeUpdate={jumps?track:undefined} poster={preview(poster)} preload={started?"auto":"none"} controls={started} playsInline src={sd?light:pic(src)} style={{width:"100%",height:"100%",objectFit:"contain",display:"block",scrollMarginTop:product?70:0}}/>
+   {!started&&!bad&&<button type="button" aria-label={"播放"+name} style={{...bare,...abs,...center,inset:0,width:"100%",height:"100%",background:product?"linear-gradient(transparent 71%,#23160822)":"linear-gradient(transparent 56%,#10204044)"}} onClick={()=>run(0)}>
+    <motion.span whileHover={{scale:1.1}} whileTap={{scale:.95}} style={{...center,width:product?"clamp(46px,6.1vw,78px)":small?58:82,borderRadius:999,aspectRatio:"1",background:product?"#fffaf0f5":"#ffffffee",boxShadow:product?"0 0 0 1px #fff6,0 6px 28px #170b0155":sh}}>
      <svg width="44%" viewBox="0 0 40 40" aria-hidden><path d="M12 6Q12 3 15 5L36 18Q39 20 36 22L15 35Q12 37 12 34Z" fill={accent}/></svg>
     </motion.span>
    </button>}
    {bad&&<a href={pic(src)} target="_blank" rel="noreferrer" style={{...abs,bottom:14,left:14,color:ink,background:"white",padding:"12px 18px",borderRadius:40}}>打开视频文件</a>}
   </div>
-  <div style={{display:"flex",gap:6,alignItems:"baseline",justifyContent:"space-between",flexWrap:"wrap",marginTop:12}}><strong style={{fontSize:small?16:18}}>{name}</strong><span style={{fontFamily:en,fontSize:12,fontWeight:600,letterSpacing:.3}}>{details}</span>
-   {light&&<div role="group" aria-label={name+"画质"} style={{...center,gap:2,background:"#1020400c",padding:2,borderRadius:25}}>
+  <div style={{display:"flex",gap:6,alignItems:product?"center":"baseline",justifyContent:"space-between",flexWrap:"wrap",marginTop:product?(small?11:16):12}}>
+   {product?<div style={{display:"flex",alignItems:small?"flex-start":"baseline",flexDirection:small?"column":"row",gap:small?3:13,color:accent}}>
+    <strong style={{fontSize:small?17:22,lineHeight:1.38,fontWeight:780}}>{name}</strong>
+    <span style={{display:"flex",alignItems:"center",gap:8,fontSize:small?12:14,fontWeight:550}}>产品动画<span style={{fontFamily:en,fontSize:small?11:13,letterSpacing:".04em",fontWeight:600}}>{details}</span></span>
+   </div>:<><strong style={{fontSize:small?16:18}}>{name}</strong><span style={{fontFamily:en,fontSize:12,fontWeight:600,letterSpacing:.3}}>{details}</span></>}
+   {light&&<div role="group" aria-label={name+"画质"} style={{...center,gap:2,background:product?"#75452B12":"#1020400c",padding:2,borderRadius:25}}>
     {[true,false].map(low=><button type="button" key={String(low)} aria-pressed={sd===low} onClick={()=>changeQuality(low)}
-     style={{...bare,borderRadius:22,fontSize:small?12:13,fontWeight:700,padding:small?"7px 10px":"7px 13px",background:sd===low?ink:"transparent",color:sd===low?"white":ink}}>{low?"标清":"高清"}</button>)}
+     style={{...bare,borderRadius:22,fontSize:small?12:13,fontWeight:700,padding:small?"7px 10px":"7px 13px",background:sd===low?(product?accent:ink):"transparent",color:sd===low?"white":product?accent:ink}}>{low?"标清":"高清"}</button>)}
    </div>}
   </div>
   {jumps&&<div aria-label="分镜跳转" style={{display:"flex",gap:7,flexWrap:"wrap",marginTop:18}}>
@@ -828,7 +844,7 @@ function CaseStudy({work,after,phone,still,settings,close:leave,projects}:{proje
   const index=album.push({src,description})-1
   return <figure key={src} style={{margin:0,minWidth:0}}>
    <button style={{...bare,position:"relative",display:"block",width:"100%",aspectRatio:ratio,overflow:"hidden",background:"#fff8",cursor:"zoom-in",textAlign:"left"}} type="button" aria-label={"放大"+description} onClick={()=>view(index)}>
-    <WorkImage src={src} description={description} still={still} first={index===0}/>
+    <WorkImage src={src} description={description} still={still} first={index===0&&slug!=="remix"}/>
    </button>
    {caption&&<figcaption style={{marginTop:phone?7:12,color:accent,fontSize:phone?13:15,fontWeight:600}}>{description}</figcaption>}
   </figure>
@@ -852,11 +868,11 @@ function CaseStudy({work,after,phone,still,settings,close:leave,projects}:{proje
     </div>
     <div style={{fontSize:phone?14:17,fontWeight:650,marginTop:8,color:accent}}>{work.scope}</div>
     <div style={{display:"grid",gridTemplateColumns:phone?"1fr":"4fr 5fr",gap:phone?13:65,alignItems:"start",margin:phone?"24px 0 29px":"40px 0 50px"}}>
-     <h3 style={{margin:0,fontSize:phone?21:"clamp(23px,2.35vw,36px)",fontWeight:800,lineHeight:1.49}}>{work.headline}</h3>
+     <h3 style={{margin:0,fontSize:phone?21:"clamp(23px,2.35vw,36px)",fontWeight:800,lineHeight:1.49,whiteSpace:"pre-line"}}>{slug==="remix"?work.headline.replace("，","，\n"):work.headline}</h3>
      <p style={{margin:0,fontSize:phone?16:18,lineHeight:1.88,fontWeight:450}}>{work.summary}</p>
     </div>
     {slug==="remix"&&<>
-     {img("工作台","从斜挎包到桌面摆件，六件文创的场景效果图")}
+     <Movie name="艺术，不必正经。" details="00:30" poster="文创短片封面" src="产品动画.mp4" ratio="16/9" small={phone} accent={accent}/>
      {note("把搭扣的位置先留出来","翻盖正中的皮带会把画面分成两半。我把达芬奇的手稿放在左边，人物放到右边。先在正面图里核对刺绣会不会被挡住，再放回街景里看远处能不能认出人物。")}
      <Spread pages={[9, 10]} phone={phone} still={still} open={openBook}/>
      {grid(2,<>{img("包袋正面","看翻盖两侧的刺绣与搭扣","3/2")}{img("翻盖与搭扣","看背在身上时的图案比例","3/2")}</>)}
@@ -866,6 +882,7 @@ function CaseStudy({work,after,phone,still,settings,close:leave,projects}:{proje
      {note("让雕塑也能收纳","把大卫的卷发当成笔筒开口，笔插进去时，人物的侧脸依然完整。杯子则借用古典柱头的卷涡，弯出手指能穿过的把手。")}
      {grid(2,<>{img("雕塑笔筒","大卫雕像笔筒")}{img("茶杯","卷涡杯柄与人物浮雕")}</>)}
      <Spread pages={[21, 24]} phone={phone} still={still} open={openBook}/>
+     <div style={{marginTop:phone?38:68}}>{img("工作台","从斜挎包到桌面摆件，六件文创的场景效果图")}</div>
     </>}
     {slug==="lanan"&&<>
      {img("蓝岸","蓝岸的外带杯、纸袋与周边")}
